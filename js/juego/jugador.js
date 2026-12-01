@@ -11,12 +11,13 @@ addEventListener('keydown', e => {
   if (!MOVE.has(e.code)) return;
   if (e.target instanceof HTMLInputElement && e.target.type === 'range') e.target.blur();
   keys[e.code] = true; e.preventDefault();
+  if (modo === 'jugar' && !enMenu && !pausado && !fin) stat.iniciado = true;   // el cronómetro arranca con la primera tecla de movimiento
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // Pone a cero el contador de «veces tocado» y cronómetro del nivel, y reinicia botones y luces (resetMecanicas).
-function resetEstadisticas() { stat.lit = false; stat.count = 0; stat.time = 0; player.mira = 0; resetMecanicas(); }
+function resetEstadisticas() { stat.iniciado = false; stat.lit = false; stat.count = 0; stat.time = 0; player.mira = 0; resetMecanicas(); }
 
 // Decide si el jugador está «tocado»: algún rayo le da (hit) Y no está en zona segura.
 // La luz azul nunca hace daño; además, mientras te toca, la roja y la amarilla no cuentan (efectos.seguro).
@@ -25,7 +26,7 @@ function resetEstadisticas() { stat.lit = false; stat.count = 0; stat.time = 0; 
 function actualizarEstadoLuz(rays, dt) {
   const hits = rays.filter(r => r.hit);
   const lit = !efectos.seguro && hits.some(r => r.L.tipo !== 'azul');
-  if (modo === 'jugar') { if (lit && !stat.lit) stat.count++; if (!fin) stat.time += dt; }
+  if (modo === 'jugar') { if (lit && !stat.lit) stat.count++; if (!fin && stat.iniciado) stat.time += dt; }
   stat.lit = lit;
   updateHUD(hits);
   return lit;

@@ -46,6 +46,16 @@
 #pausa kbd { padding: 2px 9px; font: inherit; font-weight: 700; color: #1a1306; background: #ffb347; border-radius: 6px; }
 
 /* Botón «Volver al menú» de la pantalla de victoria */
-#victoria #vMenu { margin-left: 8px; background: #232938; border-color: #333b50; color: #e6e8ee; }`;
+#victoria #vMenu, #meta #mMenu { margin-left: 8px; background: #232938; border-color: #333b50; color: #e6e8ee; }
+
+/* ---- Niveles personales (publicados desde el editor) ---- */
+.menu-niveles { max-height: 52vh; overflow-y: auto; padding: 4px; }
+.menu-vacio { max-width: 420px; margin: 20px 0; text-align: center; font-size: 15px; line-height: 1.5; color: #9aa3b5; }
+.nivel-wrap { position: relative; }
+.nivel-card.personal { border-color: #2f4a7a; }
+.nivel-card.personal .num { color: #6fb0ff; }
+.nivel-del { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; padding: 0; font-size: 13px; line-height: 1; color: #9aa3b5; background: #0e1118; border: 1px solid #2a3040; border-radius: 8px; }
+.nivel-del:hover { color: #fff; background: #7a1b1b; border-color: #e5262a; }
+#meta #mReintentar { margin-right: 0; }`;
   document.head.appendChild(estilo);
 })();

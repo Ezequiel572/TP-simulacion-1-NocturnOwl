@@ -169,6 +169,7 @@ addEventListener('error', e => {
       <button id="nExport" class="tool accion" title="Descargar el nivel como .json"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 21V5M9 11l7-7 7 7M5 20v7h22v-7" fill="none" stroke="#e6e8ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exportar</span></button>
       <button id="nImport" class="tool accion" title="Abrir un nivel .json"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16M9 14l7 7 7-7M5 20v7h22v-7" fill="none" stroke="#e6e8ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Importar</span></button>
       <button id="nNew" class="tool accion" title="Empezar un nivel vacío"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h11l6 6v18H8z" fill="#e6e8ee" stroke="#0b0d12" stroke-width="1.5" stroke-linejoin="round"/><path d="M19 4v6h6" fill="#b9c0cf" stroke="#0b0d12" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Vacío</span></button>
+      <button id="nPublicar" class="tool accion" title="Publicar: guarda el nivel en el menú Jugar (con PB). No se podrá volver a editar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.9 8.1 8.9 1.2-6.5 6.2 1.7 8.8L16 23l-8 4.3 1.7-8.8-6.5-6.2 8.9-1.2z" fill="#7dffb0" stroke="#0b0d12" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Publicar</span></button>
     </div></div>
   </div>
   <button id="btnMenu">☰ Menú</button>
@@ -190,6 +191,17 @@ addEventListener('error', e => {
 
 <pre id="perf" hidden></pre>
 
+<!-- Pestaña al llegar a la meta de un nivel hecho en el editor -->
+<div id="meta" hidden>
+  <div class="caja">
+    <h2>¡Meta alcanzada!</h2>
+    <p>Tiempo: <b id="mTiempo">0:00.0</b></p>
+    <p>Mejor tiempo: <b id="mMejor">0:00.0</b> <span id="mNuevo" style="color:#7dffb0" hidden>· ¡nuevo récord!</span></p>
+    <button id="mEditar">Volver al editor</button>
+    <button id="mReintentar" hidden>Reintentar</button>
+    <button id="mMenu">Ir al menú</button>
+  </div>
+</div>
 <div id="victoria" hidden>
   <div class="caja">
     <h2>¡Victoria!</h2>
@@ -216,8 +228,14 @@ addEventListener('error', e => {
     <h1 class="menu-titulo">NocturnOwl</h1>
     <div class="menu-botones">
       <button id="mJugar">Jugar</button>
+      <button id="mMisNiveles">Mis niveles</button>
       <button id="mEditor">Editor de niveles</button>
     </div>
+  </div>
+  <div id="menuMisNiveles" class="menu-pantalla" hidden>
+    <h1 class="menu-titulo menu-sub">Mis niveles</h1>
+    <div id="listaMisNiveles" class="menu-niveles"></div>
+    <div class="menu-botones"><button id="mVolver2">Volver</button></div>
   </div>
   <div id="menuNiveles" class="menu-pantalla" hidden>
     <h1 class="menu-titulo menu-sub">Elegir nivel</h1>

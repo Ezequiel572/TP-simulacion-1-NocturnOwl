@@ -16,6 +16,7 @@ let puerta = null;            // { x, y, w, h } (solo una por nivel) o null si e
 let nivelActual = 0;          // posición en NIVELES
 let editado = false;          // true si abriste el editor: ese nivel ya no hace avanzar de nivel
 let fin = false;              // true mientras se ve la pantalla de victoria
+let personalActual = null;    // nivel PERSONAL en juego { id, nombre, datos } o null (los personales no se pueden editar)
 let enPuerta = false;         // evita disparar la puerta muchas veces seguidas
 const totales = { count: 0, time: 0 };   // suma de los niveles ya completados (para la victoria)
 
@@ -265,8 +266,8 @@ function cargarFondoMenu() {
 
 // Carga el nivel i de NIVELES: lo construye (código o datos JSON), guarda la posición inicial de cajas y luces y limpia la marca «editado».
 function cargarNivel(i) {
-  nivelActual = i; fin = false; enPuerta = false;
-  $('victoria').hidden = true;
+  nivelActual = i; personalActual = null; fin = false; enPuerta = false;
+  $('victoria').hidden = true; $('meta').hidden = true;
   const n = NIVELES[i];
   if (n.construir) n.construir(); else cargarDatos(n.datos);
   guardarCajas();               // para que R devuelva las cajas a su sitio en este nivel
@@ -276,29 +277,94 @@ function cargarNivel(i) {
 /* ---------- Récords personales (PB) ----------
    Se guardan en el navegador (localStorage), uno por nivel. La clave incluye una «huella» del contenido del nivel:
    si cambias el nivel (otras paredes, luces…) su PB se reinicia solo, porque ya no es el mismo nivel. */
-function huellaNivel(i) {
-  const n = NIVELES[i], txt = JSON.stringify(n.datos || n.nombre);
+function hashTexto(txt) {
   let h = 5381;
   for (let k = 0; k < txt.length; k++) h = ((h << 5) + h + txt.charCodeAt(k)) | 0;
   return (h >>> 0).toString(36);
 }
+const huellaNivel = i => hashTexto(JSON.stringify(NIVELES[i].datos || NIVELES[i].nombre));
 const clavePB = i => 'luz2d:pb:' + i + ':' + huellaNivel(i);
-// Mejor tiempo (segundos) del nivel i, o null si aún no lo has pasado.
-function leerPB(i) {
-  try { const v = parseFloat(localStorage.getItem(clavePB(i))); return v > 0 ? v : null; } catch { return null; }
+// Huella del nivel hecho en el editor, tal como EMPIEZA (posiciones iniciales, no las de la partida en curso; sin las skins, que se sortean al azar).
+// Si cambias algo del nivel, su huella cambia y el récord empieza de cero.
+function huellaEditado() {
+  const r = v => Math.round(v * 10) / 10;
+  return hashTexto(JSON.stringify({
+    a: +$('ambient').value, p: [spawn.x, spawn.y],
+    l: lights.map(L => { const h = L.home || L; return [r(h.x), r(h.y), L.radius, L.intensity, L.tipo, L.id, L.ruta ? [r(L.ruta.x), r(L.ruta.y), L.ruta.vel, L.ruta.vaiven] : 0]; }),
+    b: botones.map(b => [b.x, b.y, b.w, b.h, b.color, b.link]),
+    d: puerta ? [puerta.x, puerta.y, puerta.w, puerta.h] : 0,
+    s: shapes.map(s => esRotor(s) ? ['r', s.cx, s.cy, s.w, s.h, r(s.angHome)] : [esPoly(s) ? 'p' : 'b', !!s.movable, (s.home || s.pts).map(q => [r(q.x), r(q.y)])])
+  }));
 }
-// Guarda `t` si es mejor que el PB actual. Devuelve true si es un récord nuevo.
-function registrarPB(i, t) {
-  const pb = leerPB(i);
+// Lectura y escritura de un récord por clave. leerPB / registrarPB son los atajos para los niveles predefinidos (por número).
+function leerPBClave(k) {
+  try { const v = parseFloat(localStorage.getItem(k)); return v > 0 ? v : null; } catch { return null; }
+}
+// Guarda `t` si es mejor que el récord actual. Devuelve true si es un récord nuevo.
+function registrarPBClave(k, t) {
+  const pb = leerPBClave(k);
   if (pb !== null && t >= pb) return false;
-  try { localStorage.setItem(clavePB(i), String(t)); } catch {}
+  try { localStorage.setItem(k, String(t)); } catch {}
   return true;
+}
+const leerPB = i => leerPBClave(clavePB(i));
+const registrarPB = (i, t) => registrarPBClave(clavePB(i), t);
+
+/* ---------- Niveles PERSONALES (hechos en el editor y «publicados») ----------
+   Se guardan en localStorage ('luz2d:personales') como una lista de { id, nombre, datos }.
+   Salen en el selector de niveles con su PB y NO se pueden volver a editar: al jugarlos `editado` es false,
+   así que ni el botón Editar ni la tecla E funcionan. Para cambiarlo hay que borrarlo y hacer otro. */
+const CLAVE_PERSONALES = 'luz2d:personales';
+const clavePBPersonal = id => 'luz2d:pbp:' + id;
+function leerPersonales() {
+  try { const a = JSON.parse(localStorage.getItem(CLAVE_PERSONALES)); return Array.isArray(a) ? a.filter(p => p && p.id && p.datos) : []; }
+  catch { return []; }
+}
+function escribirPersonales(a) {
+  try { localStorage.setItem(CLAVE_PERSONALES, JSON.stringify(a)); return true; } catch { return false; }
+}
+// Añade un nivel personal (copia de `datos`). Devuelve true si se pudo guardar.
+function guardarNivelPersonal(nombre, datos) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const lista = leerPersonales(); lista.push({ id, nombre, datos: JSON.parse(JSON.stringify(datos)) });
+  return escribirPersonales(lista);
+}
+function borrarNivelPersonal(id) {
+  escribirPersonales(leerPersonales().filter(p => p.id !== id));
+  try { localStorage.removeItem(clavePBPersonal(id)); } catch {}
+}
+// Carga un nivel personal para jugarlo (como cargarNivel, pero desde los datos guardados).
+function cargarNivelPersonal(p) {
+  fin = false; enPuerta = false;
+  $('victoria').hidden = true; $('meta').hidden = true;
+  cargarDatos(p.datos);          // editor/editor.js (deja editado = true y personalActual = null)…
+  guardarCajas();
+  editado = false;               // …y aquí se anula: así NO se puede editar
+  personalActual = p;
 }
 
 // Se llama al tocar la puerta. Nivel editado: solo avisa. Si no, suma estadísticas y pasa al siguiente (o a la victoria si era el último).
 function completarNivel() {
-  if (editado) {
-    aviso('¡Meta alcanzada! Es un nivel editado: R repite, E vuelve al editor');
+  if (personalActual) {                           // nivel personal: se congela, sale el tiempo y su PB; sin «Volver al editor»
+    fin = true;
+    for (const k in keys) keys[k] = false;
+    const clave = clavePBPersonal(personalActual.id), nuevo = registrarPBClave(clave, stat.time);
+    $('mTiempo').textContent = formatoTiempo(stat.time);
+    $('mMejor').textContent = formatoTiempo(leerPBClave(clave) ?? stat.time);
+    $('mNuevo').hidden = !nuevo;
+    $('mEditar').hidden = true; $('mReintentar').hidden = false;
+    $('meta').hidden = false;
+    return;
+  }
+  if (editado) {                                  // nivel hecho en el editor: se congela y sale la pestaña con el tiempo
+    fin = true;                                   // congela movimiento y cronómetro (igual que la victoria)
+    for (const k in keys) keys[k] = false;
+    const clave = 'luz2d:pbed:' + huellaEditado(), nuevo = registrarPBClave(clave, stat.time);   // récord de ESTE nivel del editor
+    $('mTiempo').textContent = formatoTiempo(stat.time);
+    $('mMejor').textContent = formatoTiempo(leerPBClave(clave) ?? stat.time);
+    $('mNuevo').hidden = !nuevo;
+    $('mEditar').hidden = false; $('mReintentar').hidden = true;
+    $('meta').hidden = false;
     return;
   }
   totales.count += stat.count; totales.time += stat.time;
@@ -318,6 +384,9 @@ function mostrarVictoria() {
   $('vTiempo').textContent = formatoTiempo(totales.time);
   $('victoria').hidden = false;
 }
+// Pestaña de meta del editor: «Volver al editor» reanuda en modo editar · «Ir al menú» lo gestiona menus.js
+$('mEditar').onclick = () => { $('meta').hidden = true; fin = false; setModo('editar'); setInfo(true); $('mEditar').blur(); };
+$('mReintentar').onclick = () => { $('meta').hidden = true; fin = false; reiniciarJuego(); $('mReintentar').blur(); };
 $('vOtra').onclick = () => { totales.count = 0; totales.time = 0; cargarNivel(0); $('vOtra').blur(); };
 
 // Cada frame (solo jugando): ¿el jugador está tocando la puerta?
@@ -336,7 +405,7 @@ function hudNivel() {
   $('cronometro').textContent = formatoTiempo(stat.time);
   // El botón «Editar» solo existe en niveles hechos en el editor (en los predefinidos no se puede entrar a editar)
   $('btnModo').style.display = (editado || modo === 'editar') ? '' : 'none';
-  $('hNivel').textContent = (nivelActual + 1) + ' / ' + NIVELES.length + (editado ? ' (editado)' : '');
+  $('hNivel').textContent = personalActual ? personalActual.nombre : (nivelActual + 1) + ' / ' + NIVELES.length + (editado ? ' (editado)' : '');
 }
 
 // Dibuja la puerta de salida en el canvas 2D (marco, hoja, pomo y rótulo SALIDA; naranja si está seleccionada en el editor).

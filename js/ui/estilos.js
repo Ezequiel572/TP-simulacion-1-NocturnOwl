@@ -115,12 +115,12 @@ button[data-tool="boton_amarilla"] { border-bottom: 3px solid #ffd028; }
 button[data-tool="puerta"]     { border-bottom: 3px solid #7dffb0; }
 #perf { position: fixed; left: 12px; bottom: 52px; z-index: 70; margin: 0; padding: 8px 10px; pointer-events: none; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #cfe8ff; background: rgba(8,10,15,.85); border: 1px solid #2a3040; border-radius: 8px; white-space: pre; }
 #botonLink { width: 100%; padding: 6px 8px; color: #e6e8ee; background: #0e1118; border: 1px solid #2a3040; border-radius: 6px; font: inherit; }
-#victoria { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(8,10,15,.85); }
-#victoria .caja { min-width: 300px; padding: 28px 34px; text-align: center; background: #151922; border: 1px solid #2a3040; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-#victoria h2 { margin: 0 0 12px; font-size: 28px; color: #7dffb0; }
-#victoria p { margin: 6px 0; color: #c3c9d6; font-size: 14px; }
-#victoria b { color: #ffb347; }
-#victoria button { margin-top: 16px; padding: 10px 22px; font-size: 14px; font-weight: 700; background: #ffb347; border-color: #ffb347; color: #1a1306; }` },
+#victoria, #meta { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(8,10,15,.85); }
+#victoria .caja, #meta .caja { min-width: 300px; padding: 28px 34px; text-align: center; background: #151922; border: 1px solid #2a3040; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#victoria h2, #meta h2 { margin: 0 0 12px; font-size: 28px; color: #7dffb0; }
+#victoria p, #meta p { margin: 6px 0; color: #c3c9d6; font-size: 14px; }
+#victoria b, #meta b { color: #ffb347; }
+#victoria button, #meta button { margin-top: 16px; padding: 10px 22px; font-size: 14px; font-weight: 700; background: #ffb347; border-color: #ffb347; color: #1a1306; }` },
     { nombre: 'Panel de opciones con iconos', css: String.raw`/* ===== Iconos en general ===== */
 i[data-icono], .ficha, .chip svg { font-style: normal; }
 i[data-icono] { display: inline-block; width: 18px; height: 18px; flex: none; }

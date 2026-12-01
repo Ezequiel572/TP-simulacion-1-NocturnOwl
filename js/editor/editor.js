@@ -294,7 +294,7 @@ function datosRotor(s) {
 }
 // Carga un nivel desde un objeto JSON. También acepta niveles antiguos y los convierte (luces de color libre → amarillas, triángulos y círculos → cajas…).
 function cargarDatos(d) {
-  lights.length = 0; shapes.length = 0; botones.length = 0; vinculando = null; editado = true;
+  lights.length = 0; shapes.length = 0; botones.length = 0; vinculando = null; editado = true; personalActual = null;
   puerta = d.puerta ? { x: d.puerta.x, y: d.puerta.y, w: d.puerta.w, h: d.puerta.h } : null;
   (d.lights || []).forEach(l => {
     const tipo = COLORES_TIPO[l.tipo] ? l.tipo : 'amarilla';     // niveles viejos con luces de color libre pasan a amarilla
@@ -360,6 +360,14 @@ $('file').onchange = e => {
   f.text().then(t => { cargarDatos(JSON.parse(t)); aviso('Nivel importado'); })
     .catch(() => aviso('El archivo no es un nivel válido'));
   e.target.value = '';
+};
+// Publicar: guarda el nivel como nivel personal (aparece en Jugar → «Tus niveles», con PB, y ya no se puede editar).
+$('nPublicar').onclick = () => {
+  if (modo !== 'editar') return;
+  if (!puerta) return aviso('Coloca una puerta de salida antes de publicar el nivel');
+  const nombre = (prompt('Nombre del nivel.\nOjo: una vez publicado NO se podrá volver a editar.', 'Mi nivel ' + (leerPersonales().length + 1)) || '').trim().slice(0, 28);
+  if (!nombre) return;
+  aviso(guardarNivelPersonal(nombre, nivelADatos()) ? '«' + nombre + '» guardado: lo encuentras en Jugar' : 'No se pudo guardar (usa Exportar)');
 };
 $('nNew').onclick = () => { cargarDatos({ lights: [], shapes: [], ambient: 0.07 }); aviso('Nivel vacío'); };
 
